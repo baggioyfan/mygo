@@ -142,8 +142,9 @@ func displayAdapter() uintptr {
 	}
 }
 
-// userChoseGPU reports that the user chose the app's GPU, power saving or
-// high performance, in Windows' graphics settings.
+// userChoseGPU reports that the user chose the app's GPU in Windows'
+// graphics settings: power saving, high performance or a given GPU, any
+// GpuPreference but 0, "let Windows decide".
 func userChoseGPU() bool {
 	exe, err := os.Executable()
 	if err != nil {
@@ -154,11 +155,22 @@ func userChoseGPU() bool {
 		return false
 	}
 	defer syscall.RegCloseKey(key)
-	buf := make([]uint16, 256)
+	buf := make([]uint16, 1024)
 	n := uint32(len(buf) * 2)
 	if syscall.RegQueryValueEx(key, syscall.StringToUTF16Ptr(exe), nil, nil, (*byte)(unsafe.Pointer(&buf[0])), &n) != nil {
 		return false
 	}
-	v := syscall.UTF16ToString(buf[:n/2])
-	return strings.Contains(v, "GpuPreference=1;") || strings.Contains(v, "GpuPreference=2;")
+	return gpuPreferenceSet(syscall.UTF16ToString(buf[:n/2]))
+}
+
+// gpuPreferenceSet reports whether a value of UserGpuPreferences, such as
+// "SwapEffectUpgradeEnable=1;GpuPreference=2;", names a GPU preference other
+// than 0.
+func gpuPreferenceSet(v string) bool {
+	for _, setting := range strings.Split(v, ";") {
+		if p, ok := strings.CutPrefix(strings.TrimSpace(setting), "GpuPreference="); ok {
+			return p != "" && p != "0"
+		}
+	}
+	return false
 }
