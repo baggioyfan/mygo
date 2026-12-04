@@ -15,6 +15,7 @@ import android.os.Looper
 import android.os.Message
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
@@ -185,6 +186,17 @@ class WebWindow(context: Context, c: CreateWindowCall) : HostWindow(context, c.i
         /** The body of a request to the app's schemes, which Android does not give shouldInterceptRequest. */
         @JavascriptInterface
         fun putBody(id: String, base64: String) = Schemes.putBody(id, base64)
+
+        /**
+         * The cookies a request to url sends, as Android's store keeps them: "name=value; name=value",
+         * HttpOnly ones included. Android lists cookies per URL and not as a store, so a page that has
+         * them -- a login the app keeps -- is the only way the app reads them (2026-12-04).
+         */
+        @JavascriptInterface
+        fun cookies(url: String): String {
+            if (!url.startsWith("https://") && !url.startsWith("http://")) return ""
+            return CookieManager.getInstance().getCookie(url) ?: ""
+        }
     }
 
     private inner class Client : WebViewClient() {
