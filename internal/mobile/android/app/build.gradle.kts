@@ -41,7 +41,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "app-rules.pro")
             // Go's libraries are stripped; its stack traces need no symbols.
             ndk { debugSymbolLevel = "NONE" }
             signingConfig = if (prop("mygoKeystore") != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
