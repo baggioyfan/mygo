@@ -40,7 +40,17 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = true
+            // R8 stays off: it shrinks a native module's Kotlin implementation
+            // away whatever the keep rules say. speech's object survived with
+            // its INSTANCE field and no method, so Go found a class with
+            // nothing to call and the phone reported no voice engine; keeping
+            // the whole class in the library's consumer rules and in this
+            // module's own rules file both left the dex byte for byte the
+            // same. The Go libraries are most of the APK anyway (0.3.2.5:
+            // 45.6 -> 48.8 MB), and a phone app cares more about the voice
+            // than those megabytes. Revisit when mygo has a rule set R8
+            // honours, or an Android build that shrinks only what it must.
+            isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "app-rules.pro")
             // Go's libraries are stripped; its stack traces need no symbols.
             ndk { debugSymbolLevel = "NONE" }
