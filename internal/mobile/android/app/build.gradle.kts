@@ -40,7 +40,7 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = true
+            isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "app-rules.pro")
             // Go's libraries are stripped; its stack traces need no symbols.
             ndk { debugSymbolLevel = "NONE" }
