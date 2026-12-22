@@ -98,6 +98,16 @@ class MyGoActivity : ComponentActivity() {
         super.onPause()
     }
 
+    override fun onUserLeaveHint() {
+        HostImpl.userLeaving()
+        super.onUserLeaveHint()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        HostImpl.pictureInPictureChanged(isInPictureInPictureMode)
+    }
+
     override fun onStop() {
         Go.ask(Event.background(true))
         super.onStop()

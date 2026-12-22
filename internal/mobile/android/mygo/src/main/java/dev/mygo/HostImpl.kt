@@ -71,6 +71,55 @@ object HostImpl : HostCalls {
     private const val ASK_NOTIFICATIONS = 0x6d7a
     private var pendingNotes = ArrayList<NotifyCall>()
 
+    // Picture in picture: the video's size for the small window's shape, and
+    // whether leaving the app puts the activity there (a video playing).
+    private var pipWidth = 0
+    private var pipHeight = 0
+    private var pipAuto = false
+
+    /** The params of picture in picture: the video's shape, else 16:9, and auto-enter where Android has it. */
+    private fun pipParams(): android.app.PictureInPictureParams {
+        val b = android.app.PictureInPictureParams.Builder()
+        b.setAspectRatio(
+            if (pipWidth > 0 && pipHeight > 0) android.util.Rational(pipWidth, pipHeight)
+            else android.util.Rational(16, 9)
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setAutoEnterEnabled(pipAuto)
+        return b.build()
+    }
+
+    override fun setPictureInPicture(c: SetPictureInPictureCall) {
+        val a = activity ?: return
+        if (!windows.containsKey(c.id)) return
+        pipWidth = c.aspectWidth.toInt()
+        pipHeight = c.aspectHeight.toInt()
+        pipAuto = c.auto
+        val params = pipParams()
+        a.setPictureInPictureParams(params)
+        if (c.enter && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !a.isInPictureInPictureMode) {
+            a.enterPictureInPictureMode(params)
+        }
+    }
+
+    /** The activity went into picture in picture or left it: every window hears it. */
+    fun pictureInPictureChanged(active: Boolean) {
+        for (w in windows.values) Go.send(Event.pictureInPicture(w.id, active))
+    }
+
+    /**
+     * The user is leaving the app (Home, the home gesture). Before Android 12
+     * auto-enter is ours to ask for; from Android 12 the params' auto-enter
+     * does it.
+     */
+    fun userLeaving() {
+        val a = activity ?: return
+        if (!pipAuto) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !a.isInPictureInPictureMode) {
+            runCatching { a.enterPictureInPictureMode(pipParams()) }
+        }
+    }
+
     /** Readies what outlives Activities, from the first thing to start the process. */
     private fun prepare(c: Context) {
         if (::app.isInitialized) return

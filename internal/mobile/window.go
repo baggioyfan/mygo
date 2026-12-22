@@ -71,6 +71,14 @@ type window struct {
 	// native UI, and children those it holds.
 	parent   *window
 	children []*window
+	// pip tells that the window shows in picture in picture, as the host
+	// reported it (PictureInPicture); pipAuto, that leaving the app puts it
+	// there (SetPictureInPictureAuto); pipW and pipH, the shape of the
+	// video the small window takes, 0 for 16:9.
+	pip     bool
+	pipAuto bool
+	pipW    int
+	pipH    int
 }
 
 // scriptsOf encodes user scripts as CreateWindow and SetUserScripts take
@@ -418,8 +426,39 @@ func (w *window) CaptureState(platform.CaptureKind) platform.CaptureState {
 	return platform.CaptureNone
 }
 func (w *window) SetCaptureState(platform.CaptureKind, platform.CaptureState) {}
-func (w *window) TogglePictureInPicture()                                     {}
-func (w *window) PictureInPictureActive(cb func(bool))                        { cb(false) }
+func (w *window) TogglePictureInPicture() {
+	if w.closed || w.pip {
+		return
+	}
+	w.b.call(&wire.SetPictureInPicture{ID: w.id, Enter: true, Auto: w.pipAuto, AspectWidth: w.pipW, AspectHeight: w.pipH}, nil)
+}
+func (w *window) PictureInPictureActive(cb func(bool)) { cb(w.pip) }
+
+// SetPictureInPictureAspect is the video's size, whose shape the picture in
+// picture window keeps; 0 for 16:9. While the window is armed to go into
+// picture in picture by itself, the host hears of a change at once.
+func (w *window) SetPictureInPictureAspect(width, height int) {
+	if width == w.pipW && height == w.pipH {
+		return
+	}
+	w.pipW, w.pipH = width, height
+	if w.pipAuto && !w.closed {
+		w.b.call(&wire.SetPictureInPicture{ID: w.id, Auto: true, AspectWidth: w.pipW, AspectHeight: w.pipH}, nil)
+	}
+}
+
+// SetPictureInPictureAuto says whether leaving the app (Home, the home
+// gesture) puts the window in picture in picture, as a video playing does.
+func (w *window) SetPictureInPictureAuto(on bool) {
+	if on == w.pipAuto {
+		return
+	}
+	w.pipAuto = on
+	if w.closed {
+		return
+	}
+	w.b.call(&wire.SetPictureInPicture{ID: w.id, Auto: on, AspectWidth: w.pipW, AspectHeight: w.pipH}, nil)
+}
 func (w *window) SessionState() []byte                                        { return nil }
 func (w *window) RestoreSessionState([]byte) bool                             { return false }
 func (w *window) OpenDevTools()                                               {}

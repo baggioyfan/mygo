@@ -204,6 +204,16 @@ func (b *Backend) handle(msg []byte) []byte {
 			b.shown = append(b.shown, w)
 			b.refocus(old)
 		}
+	case wire.EventPictureInPicture:
+		var e wire.PictureInPictureEvent
+		e.Decode(&r)
+		if w := win(e.ID); w != nil {
+			w.pip = e.Active
+			// The core's window hears of it where its handler does.
+			if h, ok := w.h.(interface{ PictureInPictureChanged(bool) }); ok {
+				h.PictureInPictureChanged(e.Active)
+			}
+		}
 	case wire.EventClosedByPage:
 		var e wire.ClosedByPageEvent
 		e.Decode(&r)

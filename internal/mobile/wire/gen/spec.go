@@ -182,6 +182,8 @@ var calls = []msg{
 	{name: "SetFrameRate", doc: "how many Frames a second come from now on while they follow each other, a whole fraction of the display's rate, or 0 for the display's own (platform.FrameRateSurface)",
 		args: []field{f("ID", "int"), f("FPS", "float")}},
 	{name: "SetTabTitle", doc: "a tab's title, which the bar shows", args: []field{f("ID", "int"), f("Index", "int"), f("Title", "string")}},
+	{name: "SetPictureInPicture", doc: "picture in picture of the window (Android's activity): Enter puts it there now, Auto lets it go there by itself when the user leaves the app, and AspectWidth and AspectHeight are the video's size for the small window's shape, 0 for 16:9",
+		args: []field{f("ID", "int"), f("Enter", "bool"), f("Auto", "bool"), f("AspectWidth", "int"), f("AspectHeight", "int")}},
 }
 
 // events go from the host to Go.
@@ -227,6 +229,7 @@ var events = []msg{
 	{name: "LoadFailed", args: []field{f("ID", "int"), f("URL", "string"), f("Code", "int"), f("Description", "string")}},
 	{name: "ClosedByPage", args: []field{f("ID", "int")}},
 	{name: "WindowFront", doc: "the user went to a window of its own scene, or (0) to the app's first", args: []field{f("ID", "int")}},
+	{name: "PictureInPicture", doc: "the window went into picture in picture, or left it", args: []field{f("ID", "int"), f("Active", "bool")}},
 	{name: "ProcessGone", args: []field{f("ID", "int"), f("Reason", "string")}},
 	{name: "PermissionRequested", wait: true, args: []field{f("ID", "int"), f("Kinds", "strings"), f("Origin", "string")}, reply: []field{f("Allow", "bool")}},
 	{name: "SchemeRequest", doc: "a request of one of the app's schemes (Header: names and values in turn)",

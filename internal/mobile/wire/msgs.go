@@ -93,6 +93,7 @@ const (
 	CallRegisterFont           = 87
 	CallSetFrameRate           = 88
 	CallSetTabTitle            = 89
+	CallSetPictureInPicture    = 90
 )
 
 // Numbers of events.
@@ -130,35 +131,36 @@ const (
 	EventLoadFailed          = 31
 	EventClosedByPage        = 32
 	EventWindowFront         = 33
-	EventProcessGone         = 34
-	EventPermissionRequested = 35
-	EventSchemeRequest       = 36
-	EventSchemeCancel        = 37
-	EventAsyncResult         = 38
-	EventCaptured            = 39
-	EventMessageBoxResult    = 40
-	EventFilesResult         = 41
-	EventNotifyDone          = 42
-	EventNotificationClicked = 43
-	EventFrame               = 44
-	EventSurfaceChanged      = 45
-	EventSurfaceDestroyed    = 46
-	EventTouch               = 47
-	EventScroll              = 48
-	EventKey                 = 49
-	EventTextReplace         = 50
-	EventTextMark            = 51
-	EventTextUnmark          = 52
-	EventTextDelete          = 53
-	EventTextSelect          = 54
-	EventTextCommand         = 55
-	EventTextState           = 56
-	EventTextRange           = 57
-	EventTextBounds          = 58
-	EventTextIndexAt         = 59
-	EventTextInputEnded      = 60
-	EventAccessibilityTree   = 61
-	EventAccessibilityAction = 62
+	EventPictureInPicture    = 34
+	EventProcessGone         = 35
+	EventPermissionRequested = 36
+	EventSchemeRequest       = 37
+	EventSchemeCancel        = 38
+	EventAsyncResult         = 39
+	EventCaptured            = 40
+	EventMessageBoxResult    = 41
+	EventFilesResult         = 42
+	EventNotifyDone          = 43
+	EventNotificationClicked = 44
+	EventFrame               = 45
+	EventSurfaceChanged      = 46
+	EventSurfaceDestroyed    = 47
+	EventTouch               = 48
+	EventScroll              = 49
+	EventKey                 = 50
+	EventTextReplace         = 51
+	EventTextMark            = 52
+	EventTextUnmark          = 53
+	EventTextDelete          = 54
+	EventTextSelect          = 55
+	EventTextCommand         = 56
+	EventTextState           = 57
+	EventTextRange           = 58
+	EventTextBounds          = 59
+	EventTextIndexAt         = 60
+	EventTextInputEnded      = 61
+	EventAccessibilityTree   = 62
+	EventAccessibilityAction = 63
 )
 
 // AppInfo is the app's bundle and the system's settings, asked once at start.
@@ -1835,6 +1837,27 @@ func (m *SetTabTitle) Encode(w *Writer) {
 // Wait reports whether the caller waits for the host to run it.
 func (*SetTabTitle) Wait() bool { return false }
 
+// SetPictureInPicture is picture in picture of the window (Android's activity): Enter puts it there now, Auto lets it go there by itself when the user leaves the app, and AspectWidth and AspectHeight are the video's size for the small window's shape, 0 for 16:9.
+type SetPictureInPicture struct {
+	ID           int
+	Enter        bool
+	Auto         bool
+	AspectWidth  int
+	AspectHeight int
+}
+
+func (m *SetPictureInPicture) Encode(w *Writer) {
+	w.Uvarint(CallSetPictureInPicture)
+	w.Int(m.ID)
+	w.Bool(m.Enter)
+	w.Bool(m.Auto)
+	w.Int(m.AspectWidth)
+	w.Int(m.AspectHeight)
+}
+
+// Wait reports whether the caller waits for the host to run it.
+func (*SetPictureInPicture) Wait() bool { return false }
+
 // ReadyEvent is the app finished launching.
 type ReadyEvent struct {
 }
@@ -2220,6 +2243,17 @@ type WindowFrontEvent struct {
 
 func (m *WindowFrontEvent) Decode(r *Reader) {
 	m.ID = r.Int()
+}
+
+// PictureInPictureEvent is the window went into picture in picture, or left it.
+type PictureInPictureEvent struct {
+	ID     int
+	Active bool
+}
+
+func (m *PictureInPictureEvent) Decode(r *Reader) {
+	m.ID = r.Int()
+	m.Active = r.Bool()
 }
 
 type ProcessGoneEvent struct {

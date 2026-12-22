@@ -174,6 +174,8 @@ final class Host: NSObject, HostCalls, UNUserNotificationCenterDelegate, UIDocum
     func setTabTitle(_ c: SetTabTitleCall) {
         Navigation.shared.setTabTitle(c.id, index: c.index, title: c.title)
     }
+    // Picture in picture is Android's for now; iOS leaves it to AVPlayer's own.
+    func setPictureInPicture(_ c: SetPictureInPictureCall) {}
     func closeTabs(_ c: CloseTabsCall) { Navigation.shared.closeTabs(c.id) }
     func pushWindow(_ c: PushWindowCall) {
         guard let p = windows[c.parent], let w = windows[c.child] else { return }

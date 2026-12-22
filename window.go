@@ -495,6 +495,7 @@ type Window struct {
 	onClosed           listeners[func()]
 	onFocus            listeners[func()]
 	onBlur             listeners[func()]
+	onPictureInPicture listeners[func(bool)]
 	onShow             listeners[func()]
 	onHide             listeners[func()]
 	onReadyToShow      listeners[func()]
@@ -1198,6 +1199,73 @@ func (w *Window) ToggleFullScreen() {
 
 // IsFullScreen reports whether the window is in full screen.
 func (w *Window) IsFullScreen() bool { return get(w, platform.Window.IsFullScreen) }
+
+// pictureInPictureWindow is the platform window of a phone's activity,
+// whose whole screen goes into picture in picture; the backends of
+// desktops have no such thing.
+type pictureInPictureWindow interface {
+	SetPictureInPictureAspect(width, height int)
+	SetPictureInPictureAuto(on bool)
+}
+
+// TogglePictureInPicture moves the window into picture in picture, a
+// small window floating over other apps. It is the phone's picture in
+// picture for a window showing native UI (Android's activity; see
+// Page.TogglePictureInPicture for a page's video), and does nothing on
+// desktops and where the window is already in it.
+func (w *Window) TogglePictureInPicture() {
+	w.do(func(n platform.Window) {
+		if _, ok := n.(pictureInPictureWindow); ok {
+			n.TogglePictureInPicture()
+		}
+	})
+}
+
+// IsPictureInPicture reports whether the window is in picture in picture,
+// false where the platform has none for the window.
+func (w *Window) IsPictureInPicture() bool {
+	return onMainValue(func() bool {
+		w.settleShow()
+		if w.native == nil {
+			return false
+		}
+		if _, ok := w.native.(pictureInPictureWindow); !ok {
+			return false
+		}
+		active := false
+		w.native.PictureInPictureActive(func(on bool) { active = on })
+		return active
+	})
+}
+
+// SetPictureInPictureAspect sets the video's size in pixels, whose shape
+// the picture in picture window takes; 0 for 16:9. It does nothing where
+// the platform has no picture in picture for the window.
+func (w *Window) SetPictureInPictureAspect(width, height int) {
+	w.do(func(n platform.Window) {
+		if p, ok := n.(pictureInPictureWindow); ok {
+			p.SetPictureInPictureAspect(width, height)
+		}
+	})
+}
+
+// SetPictureInPictureAuto says whether leaving the app (Home, the home
+// gesture) moves the window into picture in picture by itself, as it does
+// while a video plays; the player's own button calls
+// TogglePictureInPicture whatever this says.
+func (w *Window) SetPictureInPictureAuto(on bool) {
+	w.do(func(n platform.Window) {
+		if p, ok := n.(pictureInPictureWindow); ok {
+			p.SetPictureInPictureAuto(on)
+		}
+	})
+}
+
+// OnPictureInPicture is called when the window enters or leaves picture in
+// picture, with whether it is in it.
+func (w *Window) OnPictureInPicture(fn func(active bool)) (off func()) {
+	return w.onPictureInPicture.add(fn, false)
+}
 
 // Center moves the window to the center of its screen.
 func (w *Window) Center() { w.do(platform.Window.Center) }
@@ -2506,6 +2574,12 @@ func (h *windowHandler) Blurred() {
 	windows.Unlock()
 	scheduleActive()
 	fire(&h.w.onBlur)
+}
+
+// PictureInPictureChanged is the phone's report that the window went into
+// picture in picture or left it (internal/mobile's PictureInPicture event).
+func (h *windowHandler) PictureInPictureChanged(active bool) {
+	fire1(&h.w.onPictureInPicture, active)
 }
 
 func (h *windowHandler) MenuItemClicked(id int) {
