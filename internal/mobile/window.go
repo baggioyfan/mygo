@@ -426,17 +426,29 @@ func (w *window) CaptureState(platform.CaptureKind) platform.CaptureState {
 	return platform.CaptureNone
 }
 func (w *window) SetCaptureState(platform.CaptureKind, platform.CaptureState) {}
-func (w *window) TogglePictureInPicture() {
+func (w *window) TogglePictureInPicture()                                     { w.enterPictureInPicture() }
+func (w *window) PictureInPictureActive(cb func(bool))                        { cb(w.pip) }
+func (w *window) SessionState() []byte                                        { return nil }
+func (w *window) RestoreSessionState([]byte) bool                             { return false }
+func (w *window) OpenDevTools()                                               {}
+func (w *window) CloseDevTools()                                              {}
+func (w *window) IsDevToolsOpened() bool                                      { return false }
+func (w *window) DroppedFiles() []string                                      { return nil }
+func (w *window) Print()                                                      {}
+
+// Picture in picture (Android): the activity's small window over other apps.
+// enterPictureInPicture asks for it now; SetPictureInPictureAspect is the
+// video's size, whose shape the small window keeps (0 for 16:9);
+// SetPictureInPictureAuto says whether leaving the app moves the window there
+// by itself, as a video playing does. The host reports the window going in
+// and out (PictureInPicture), which PictureInPictureActive answers.
+func (w *window) enterPictureInPicture() {
 	if w.closed || w.pip {
 		return
 	}
 	w.b.call(&wire.SetPictureInPicture{ID: w.id, Enter: true, Auto: w.pipAuto, AspectWidth: w.pipW, AspectHeight: w.pipH}, nil)
 }
-func (w *window) PictureInPictureActive(cb func(bool)) { cb(w.pip) }
 
-// SetPictureInPictureAspect is the video's size, whose shape the picture in
-// picture window keeps; 0 for 16:9. While the window is armed to go into
-// picture in picture by itself, the host hears of a change at once.
 func (w *window) SetPictureInPictureAspect(width, height int) {
 	if width == w.pipW && height == w.pipH {
 		return
@@ -447,8 +459,6 @@ func (w *window) SetPictureInPictureAspect(width, height int) {
 	}
 }
 
-// SetPictureInPictureAuto says whether leaving the app (Home, the home
-// gesture) puts the window in picture in picture, as a video playing does.
 func (w *window) SetPictureInPictureAuto(on bool) {
 	if on == w.pipAuto {
 		return
@@ -459,13 +469,6 @@ func (w *window) SetPictureInPictureAuto(on bool) {
 	}
 	w.b.call(&wire.SetPictureInPicture{ID: w.id, Auto: on, AspectWidth: w.pipW, AspectHeight: w.pipH}, nil)
 }
-func (w *window) SessionState() []byte                                        { return nil }
-func (w *window) RestoreSessionState([]byte) bool                             { return false }
-func (w *window) OpenDevTools()                                               {}
-func (w *window) CloseDevTools()                                              {}
-func (w *window) IsDevToolsOpened() bool                                      { return false }
-func (w *window) DroppedFiles() []string                                      { return nil }
-func (w *window) Print()                                                      {}
 
 func (w *window) CapturePage(cb func([]byte, error)) {
 	req := w.b.request(func(r wire.Reader) {
