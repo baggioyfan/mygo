@@ -84,7 +84,10 @@ object HostImpl : HostCalls {
             if (pipWidth > 0 && pipHeight > 0) android.util.Rational(pipWidth, pipHeight)
             else android.util.Rational(16, 9)
         )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setAutoEnterEnabled(pipAuto)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            b.setAutoEnterEnabled(pipAuto)
+            b.setSeamlessResizeEnabled(true)
+        }
         return b.build()
     }
 
